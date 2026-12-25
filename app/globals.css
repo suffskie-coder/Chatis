@@ -36,4 +36,15 @@ nav span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 .menu{display:block;margin-top:6px;background:#fffdf8;font-size:14px;padding:4px 14px}
 .replying{display:flex;gap:8px;align-items:center;padding:6px 10px 0}
 .replying .quote{flex:1;margin:0}
+.bubble.sticker{background:none;padding:0}
+.bubble.sticker:before,.bubble.sticker:after{display:none}
+.img{display:inline-block;position:relative;width:130px;height:130px;vertical-align:middle;overflow:hidden;border-radius:12px}
+.img img{width:100%;height:100%;object-fit:contain}
+.blur{cursor:pointer;background:var(--gray)}
+.blur img{filter:blur(16px)}
+.blur small{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px}
+.stickers{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;max-height:180px;overflow-y:auto;flex-shrink:0;border-top:1px solid var(--line)}
+.stickers button,.add{width:72px;height:72px;padding:0;border-radius:12px;background:#fffdf8;border:1px solid var(--line)}
+.stickers .img{width:64px;height:64px}
+.add{display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer}
 @media(max-width:700px){aside{width:100%}section{display:none}.open aside{display:none}.open section{display:flex}.back{display:block}}
