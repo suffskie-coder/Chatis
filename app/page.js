@@ -77,6 +77,7 @@ function Chat({ me }) {
   const [menu, setMenu] = useState(null);
   const input = useRef(null);
   const [stickers, setStickers] = useState(null);
+  const [perm, setPerm] = useState(() => window.Notification?.permission);
   const end = useRef(null);
   const current = useRef(null);
   const myId = me.email.split('@')[0];
@@ -98,7 +99,18 @@ function Chat({ me }) {
 
   useEffect(() => {
     load();
-    const ch = db.channel('pesan').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, load).subscribe();
+    async function incoming({ new: m }) {
+      load();
+      if (m.sender === me.id || (!document.hidden && current.current === m.sender)) return;
+      if (window.Notification?.permission !== 'granted') return;
+      const { data: p } = await db.from('profiles').select('*').eq('id', m.sender).single();
+      if (!p) return;
+      try {
+        const n = new Notification('@' + p.username, { body: m.image ? 'Mengirim stiker' : m.body, tag: m.sender, renotify: true });
+        n.onclick = () => { window.focus(); if (current.current !== p.id) open(p); n.close(); };
+      } catch {} // sebagian browser HP tidak mendukung
+    }
+    const ch = db.channel('pesan').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, incoming).subscribe();
     window.addEventListener('focus', load);
     return () => { db.removeChannel(ch); window.removeEventListener('focus', load); };
   }, [load]);
@@ -164,7 +176,7 @@ function Chat({ me }) {
   return (
     <main className={peer ? 'app open' : 'app'}>
       <aside>
-        <header><b>@{myId}</b><button className="soft" onClick={() => db.auth.signOut()}>Keluar</button></header>
+        <header><b>@{myId}</b>{perm === 'default' && <button className="soft" onClick={() => Notification.requestPermission().then(setPerm)}>Aktifkan notif</button>}<button className="soft" onClick={() => db.auth.signOut()}>Keluar</button></header>
         <form onSubmit={search}><input placeholder="Cari ID" value={find} onChange={e => setFind(e.target.value)} /><button>Cari</button></form>
         <nav>
           {list.map(c => <button key={c.id} className={peer?.id === c.id ? 'on' : ''} onClick={() => open(c)}><b>@{c.username}</b><span>{c.body}</span></button>)}
