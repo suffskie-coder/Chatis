@@ -105,14 +105,16 @@ function Chat({ me }) {
       if (window.Notification?.permission !== 'granted') return;
       const { data: p } = await db.from('profiles').select('*').eq('id', m.sender).single();
       if (!p) return;
-      try {
-        const n = new Notification('@' + p.username, { body: m.image ? 'Mengirim stiker' : m.body, tag: m.sender, renotify: true });
-        n.onclick = () => { window.focus(); if (current.current !== p.id) open(p); n.close(); };
-      } catch {} // sebagian browser HP tidak mendukung
+      const reg = await navigator.serviceWorker?.getRegistration();
+      reg?.showNotification('@' + p.username, { body: m.image ? 'Mengirim stiker' : m.body, tag: m.sender, renotify: true, data: p });
     }
     const ch = db.channel('pesan').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, incoming).subscribe();
     window.addEventListener('focus', load);
-    return () => { db.removeChannel(ch); window.removeEventListener('focus', load); };
+    // Service worker dibutuhkan agar notif muncul di Android
+    navigator.serviceWorker?.register('/sw.js');
+    const clicked = e => { if (current.current !== e.data.id) open(e.data); };
+    navigator.serviceWorker?.addEventListener('message', clicked);
+    return () => { db.removeChannel(ch); window.removeEventListener('focus', load); navigator.serviceWorker?.removeEventListener('message', clicked); };
   }, [load]);
   useEffect(() => { end.current?.scrollIntoView(); }, [msgs]);
 
